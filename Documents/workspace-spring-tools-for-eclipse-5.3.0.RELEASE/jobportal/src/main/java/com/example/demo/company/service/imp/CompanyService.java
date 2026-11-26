@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.example.demo.DTO.CompanyDTO;
 import com.example.demo.DTO.JobDto;
 import com.example.demo.company.service.ICompanyService;
+import com.example.demo.constants.ApplicationConstants;
 import com.example.demo.entity.Company;
 import com.example.demo.entity.Job;
 import com.example.demo.repository.CompanyRepository;
@@ -24,7 +25,7 @@ public class CompanyService implements ICompanyService {
 
 	@Override
 	public List<CompanyDTO> getAllCompanies() {
-		List<Company> result =  companyRepository.findAll();
+		List<Company> result =  companyRepository.findAllWithJobsByStatus(ApplicationConstants.ACTIVE_STATUS);
 		return result.stream().map(this::transformCompanyToDto).collect(Collectors.toList());
 		 
 	}

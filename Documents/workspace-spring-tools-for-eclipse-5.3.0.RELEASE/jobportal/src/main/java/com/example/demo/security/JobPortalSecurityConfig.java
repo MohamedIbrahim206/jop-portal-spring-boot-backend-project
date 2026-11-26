@@ -28,6 +28,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.example.demo.security.filter.JwtTokenValidatorFilter;
+import com.example.demo.security.util.JwtUtil;
 
 @Configuration
 @EnableWebSecurity
@@ -39,6 +40,8 @@ public class JobPortalSecurityConfig {
 
     @Qualifier("securedPaths")
     private final List<String> securedPaths;
+
+    private final JwtUtil jwtUtil;
 	
 	@Bean
 	SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) {
@@ -54,7 +57,7 @@ public class JobPortalSecurityConfig {
                         requests.anyRequest().denyAll();
                     })
 				
-                .addFilterBefore(new JwtTokenValidatorFilter(publicPaths), BasicAuthenticationFilter.class)
+                .addFilterBefore(new JwtTokenValidatorFilter(publicPaths, jwtUtil), BasicAuthenticationFilter.class)
 				.formLogin(flc -> flc.disable() )
                 .httpBasic(withDefaults())
                 .build();
