@@ -1,12 +1,9 @@
 package com.example.demo.security;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,6 +27,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.example.demo.security.filter.JwtTokenValidatorFilter;
 import com.example.demo.security.util.JwtUtil;
 
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
@@ -40,6 +40,9 @@ public class JobPortalSecurityConfig {
 
     @Qualifier("securedPaths")
     private final List<String> securedPaths;
+    
+    @Qualifier("adminPaths")
+    private final List<String> adminPaths;
 
     private final JwtUtil jwtUtil;
 	
@@ -53,13 +56,27 @@ public class JobPortalSecurityConfig {
 				.cors(corsConfig -> corsConfig.configurationSource(corsConfigurationSource()))
                     .authorizeHttpRequests(requests -> {
                         publicPaths.forEach(path -> requests.requestMatchers(path).permitAll());
+                        adminPaths.forEach(path -> requests.requestMatchers(path).hasRole("ADMIN"));
                         securedPaths.forEach(path -> requests.requestMatchers(path).authenticated());
                         requests.anyRequest().denyAll();
                     })
 				
                 .addFilterBefore(new JwtTokenValidatorFilter(publicPaths, jwtUtil), BasicAuthenticationFilter.class)
 				.formLogin(flc -> flc.disable() )
-                .httpBasic(withDefaults())
+                .httpBasic(hbc-> hbc.disable())
+                .exceptionHandling(exception -> exception
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\": \"Access Denied\", \"message\": \"You don't have permission to access this resource\"}");
+                        })
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\": \"Unauthorized\", \"message\": \"Authentication required\"}");
+                        })
+
+                )
                 .build();
 	}
 	

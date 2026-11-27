@@ -1,9 +1,14 @@
 package com.example.demo.contact.controller;
 
+import java.util.List;
+
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,16 +16,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.DTO.ContactRequestDto;
+import com.example.demo.DTO.ContactResponseDto;
+import com.example.demo.constants.ApplicationConstants;
 import com.example.demo.contact.service.IContactService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/contacts")
 @RequiredArgsConstructor
+@Slf4j
 public class ContactController {
 
 	private final IContactService contactService;
@@ -44,4 +53,42 @@ public class ContactController {
 			@Size(min = 4,message = "Status lenght should be of minimum 4 chars") String status) {
 		return ResponseEntity.ok("These are the contacts with the given status: " + status);
 	}
+	
+	@GetMapping("/admin")
+    public ResponseEntity<List<ContactResponseDto>> fetchNewContactMsgs() {
+        List<ContactResponseDto> contactResponseDtos = contactService.fetchNewContactMsgs("NEW");
+        return ResponseEntity.status(HttpStatus.OK).body(contactResponseDtos);
+    }
+	
+	@GetMapping("/sort/admin")
+    public ResponseEntity<List<ContactResponseDto>> fetchNewContactMsgsWithSort(
+    		@RequestParam(defaultValue = "createdAt") String sortBy,
+    		@RequestParam(defaultValue = "asc")String sortDir
+    		) {
+        List<ContactResponseDto> contactResponseDtos = contactService.fetchNewContactMsgsWithSort(sortBy, sortDir);
+        return ResponseEntity.status(HttpStatus.OK).body(contactResponseDtos);
+    }
+	
+	@GetMapping("/page/admin")
+    public ResponseEntity<Page<ContactResponseDto>> fetchNewContactMsgsWithPaginationAndSort(
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        Page<ContactResponseDto> contactResponseDtoPage = contactService
+                .fetchNewContactMsgsWithPaginationAndSort(pageNumber, pageSize, sortBy, sortDir);
+        return ResponseEntity.status(HttpStatus.OK).body(contactResponseDtoPage);
+    }
+	
+	 @PatchMapping("/{id}/status/admin")
+	    public ResponseEntity<String> closeContactMsg(@PathVariable String id) {
+		 log.info("Closed");
+	        boolean isUpdated = contactService.closeContactMsg(Long.valueOf(id),
+	                ApplicationConstants.CLOSED_MESSAGE);
+	        if (isUpdated) {
+	            return ResponseEntity.status(HttpStatus.OK).body("Contact message updated successfully.");
+	        } else {
+	            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to update contact message.");
+	        }
+	    }
 }
