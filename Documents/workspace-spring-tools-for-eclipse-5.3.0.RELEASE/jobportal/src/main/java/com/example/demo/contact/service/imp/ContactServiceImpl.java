@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.DTO.ContactRequestDto;
 import com.example.demo.DTO.ContactResponseDto;
@@ -16,16 +17,19 @@ import com.example.demo.constants.ApplicationConstants;
 import com.example.demo.contact.service.IContactService;
 import com.example.demo.entity.Contact;
 import com.example.demo.repository.ContactRepository;
+import com.example.demo.security.util.ApplicationUtility;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ContactServiceImpl implements IContactService {
 
 	private final ContactRepository contactRepository;
 
 	@Override
+	@Transactional
 	public boolean saveContact(ContactRequestDto contactRequestDto) {
 		boolean result = false;
 
@@ -102,15 +106,13 @@ public class ContactServiceImpl implements IContactService {
 	}
 
 	@Override
+	@Transactional
 	public boolean closeContactMsg(Long id, String status) {
-		Contact contact = contactRepository.findById(id).orElse(null);
-        if (contact == null) {
-            return false;
-        } else {
-            contact.setStatus(status);
-            contactRepository.save(contact);
-        }
-        return true;
+		 // 1 - Update Status
+        // 2 - Insert in another table
+        // 3 - To delete the record
+        int updatedRows = contactRepository.updateStatusById(status, id, ApplicationUtility.getLoggedInUser());
+        return updatedRows > 0;
 	}
 
 }

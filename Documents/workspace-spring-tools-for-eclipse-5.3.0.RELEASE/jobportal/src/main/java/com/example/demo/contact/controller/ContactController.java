@@ -82,7 +82,6 @@ public class ContactController {
 	
 	 @PatchMapping("/{id}/status/admin")
 	    public ResponseEntity<String> closeContactMsg(@PathVariable String id) {
-		 log.info("Closed");
 	        boolean isUpdated = contactService.closeContactMsg(Long.valueOf(id),
 	                ApplicationConstants.CLOSED_MESSAGE);
 	        if (isUpdated) {

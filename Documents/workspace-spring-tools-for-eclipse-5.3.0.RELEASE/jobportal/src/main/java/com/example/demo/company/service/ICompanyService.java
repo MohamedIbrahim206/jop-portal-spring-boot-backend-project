@@ -9,5 +9,11 @@ public interface ICompanyService {
 	
 	public List<CompanyDTO> getAllCompanies();
 	
-
+	boolean createCompany(CompanyDTO companyDTO);
+	
+	 public List<CompanyDTO> getAllCompaniesForAdmin();
+	 
+	 boolean updateCompanyDetails(Long id, CompanyDTO companyDTO);
+	 
+	 void deleteCompanyById(Long id);
 }
